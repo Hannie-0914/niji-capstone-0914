@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NijiTimeSync</title>
+  <link rel="icon" type="image/png" href="owl.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">V2.8</span>
+      <div>
+        <h1>NijiTimeSync</h1>
+        <p id="headerSubtitle">Burnout-Safe Stream Scheduler</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="mode-switch">
+        <button id="liverModeBtn" class="mode-btn active">Creator Mode</button>
+        <button id="fanModeBtn" class="mode-btn">Fan Mode</button>
+        <button id="gamesModeBtn" class="mode-btn">Games</button>
+      </div>
+      <button id="openGeoBtn" class="ghost-btn">Geo Insights</button>
+      <button id="openSettingsBtn" class="settings-trigger">Settings</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Compact Mascot Status Strip -->
+    <section class="hero-owl-card">
+      <div class="owl-avatar-wrap">
+        <img id="sourceOwlImg" src="owl.png" alt="Owl Source" class="hidden" />
+        <canvas id="owlCanvas" width="512" height="512" class="owl-custom-img"></canvas>
+      </div>
+
+      <div class="owl-speech">
+        <div class="owl-speech-top">
+          <span class="owl-tag" id="modeBadgeLabel">Creator Guardrail</span>
+          <span class="mono-pill" id="liveClockPill">Local: --:--</span>
+        </div>
+        <p id="owlMessage">Loading schedule...</p>
+      </div>
+    </section>
+
+    <!-- ================= CREATOR MODE VIEW ================= -->
+    <div id="creatorView">
+      <section class="control-card">
+        <div class="control-group">
+          <label for="liverSelect">Liver</label>
+          <select id="liverSelect"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="tzOverrideSelect">Time Zone</label>
+          <select id="tzOverrideSelect"></select>
+        </div>
+
+        <div class="control-group">
+          <label for="sleepStartSelect">Sleep Starts</label>
+          <select id="sleepStartSelect"></select>
+        </div>
+
+        <div class="liver-meta">
+          <span class="color-dot" id="colorDot"></span>
+          <div>
+            <strong id="metaWave">Liver</strong>
+            <small id="metaTz">Time Zone</small>
+          </div>
+        </div>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="finderTab">Stream Finder</button>
+        <button class="tab-btn" data-tab="scheduleTab">Weekly Plan</button>
+        <button class="tab-btn" data-tab="prepTab">Sleep &amp; Prep</button>
+      </nav>
+
+      <!-- TAB 1: STREAM FINDER (SIDE-BY-SIDE DESKTOP LAYOUT) -->
+      <section id="finderTab" class="tab-panel active">
+        <div class="filter-bar">
+          <div class="sub-toggle">
+            <button id="soloViewBtn" class="pill-btn active">Solo</button>
+            <button id="collabViewBtn" class="pill-btn">Collab Bridge</button>
+          </div>
+
+          <div class="sub-toggle">
+            <button class="pill-btn cat-btn active" data-mult="1.0" data-cat="Gaming / Chat">Gaming / Chat</button>
+            <button class="pill-btn cat-btn" data-mult="1.15" data-cat="Collab">Collab (1.15x)</button>
+            <button class="pill-btn cat-btn" data-mult="1.2" data-cat="Music / Special">Music / Special (1.2x)</button>
+          </div>
+        </div>
+
+        <div id="collabPicker" class="collab-box hidden">
+          <p class="small-label">Pick up to 3 collab partners &amp; set their rest window:</p>
+          <div id="collabCheckboxes" class="collab-grid"></div>
+        </div>
+
+        <div class="finder-split-grid">
+          <!-- Left Column: Top Windows + Auto-Fill -->
+          <div class="finder-left-col">
+            <div class="split-col-head">
+              <h2>Best Awake Windows</h2>
+              <button id="autoFillWeekBtn" class="accent-btn compact-btn">Auto-Fill Week</button>
+            </div>
+            <div id="topWindowsGrid" class="windows-grid"></div>
+          </div>
+
+          <!-- Right Column: 24-Hour UTC Map -->
+          <div class="finder-right-col">
+            <div class="split-col-head">
+              <h2>24-Hour UTC Map</h2>
+              <div class="legend">
+                <span><i class="dot peak"></i> Peak</span>
+                <span><i class="dot awake"></i> Awake</span>
+                <span><i class="dot sleep"></i> Sleep</span>
+              </div>
+            </div>
+            <div id="utcTimeline" class="utc-rows"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CALENDAR WEEKLY SCHEDULE + PNG EXPORT -->
+      <section id="scheduleTab" class="tab-panel">
+        <div class="schedule-head">
+          <h2 id="scheduleTitle">Weekly Calendar</h2>
+          <div class="sub-toggle">
+            <button id="autoFillWeekBtn2" class="ghost-btn">Auto-Fill Open Days</button>
+            <button id="exportPngBtn" class="accent-btn">Download PNG Card</button>
+            <button id="clearScheduleBtn" class="ghost-btn">Clear Week</button>
+          </div>
+        </div>
+        <div id="weekList" class="calendar-grid"></div>
+      </section>
+
+      <!-- TAB 3: LIVE SLEEP COUNTDOWN & PREP -->
+      <section id="prepTab" class="tab-panel">
+        <div class="two-col">
+          <div class="card">
+            <div class="countdown-head">
+              <h2>Sleep Guardrail Timer</h2>
+              <span id="sleepPhaseBadge" class="status-pill awake">Awake</span>
+            </div>
+            <div id="sleepCountdownDisplay" class="countdown-clock">--h --m --s</div>
+            <p id="sleepCountdownSub" class="win-sub">Calculating time until cutoff...</p>
+            <p id="sleepSummaryText" style="margin-top: 0.75rem;"></p>
+
+            <div class="chime-bar">
+              <button id="toggleChimeBtn" class="pill-btn">Bedtime Chime: Off</button>
+              <button id="testChimeBtn" class="ghost-btn">Test Sound</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Prep Checklist</h2>
+            <form id="todoForm" class="todo-form">
+              <input type="text" id="todoInput" placeholder="Add task..." required />
+              <button type="submit" class="accent-btn">Add</button>
+            </form>
+            <ul id="todoList" class="todo-list"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= FAN MODE VIEW ================= -->
+    <div id="fanView" class="hidden">
+      <nav class="tabs">
+        <button class="fan-tab-btn tab-btn active" data-fantab="fanRadarTab">Live Roster &amp; Oshis</button>
+        <button class="fan-tab-btn tab-btn" data-fantab="fanWatchlistTab">My Watchlist (<span id="watchlistCount">0</span>)</button>
+      </nav>
+
+      <section id="fanRadarTab" class="fan-panel active">
+        <h2>My Pinned Oshis</h2>
+        <div id="oshiCardsGrid" class="windows-grid"></div>
+
+        <div class="fan-filter-bar">
+          <h2>All 28 Livers Right Now</h2>
+          <div class="fan-controls">
+            <input type="text" id="fanSearchInput" placeholder="Search liver..." />
+            <select id="fanWaveFilter">
+              <option value="all">All Waves</option>
+            </select>
+            <select id="fanStatusFilter">
+              <option value="all">All Status</option>
+              <option value="awake">Awake Now</option>
+              <option value="sleeping">Sleeping</option>
+            </select>
+          </div>
+        </div>
+        <div id="fanRosterList" class="utc-rows"></div>
+      </section>
+
+      <section id="fanWatchlistTab" class="fan-panel">
+        <div class="schedule-head">
+          <h2>Saved Watch Times (Your Local Clock)</h2>
+          <button id="clearWatchlistBtn" class="ghost-btn">Clear</button>
+        </div>
+        <div id="fanWatchlistRows" class="week-list"></div>
+      </section>
+    </div>
+
+    <!-- ================= GAMES ARCADE VIEW ================= -->
+    <div id="gamesView" class="hidden">
+      <div class="games-topbar">
+        <nav class="tabs" style="margin-bottom: 0;">
+          <button class="game-tab-btn tab-btn active" data-game="catcher">Owl Star-Catcher</button>
+          <button class="game-tab-btn tab-btn" data-game="skyhop">Owl Sky-Hop</button>
+          <button class="game-tab-btn tab-btn" data-game="dodge">Owl Spark-Dodge</button>
+        </nav>
+
+        <div class="game-controls-group">
+          <button id="openShopBtn" class="accent-btn shop-trigger-btn">Owl Shop (<span id="shopCoinCountTop">0</span> Coins)</button>
+
+          <div class="game-theme-picker">
+            <label for="gameLiverSelect" class="small-label">Owl:</label>
+            <select id="gameLiverSelect"></select>
+          </div>
+
+          <div class="game-theme-picker">
+            <label for="gameDifficultySelect" class="small-label">Speed:</label>
+            <select id="gameDifficultySelect">
+              <option value="chill">Chill (0.75x)</option>
+              <option value="normal" selected>Normal (1x)</option>
+              <option value="chaos">Chaos (2x Pts!)</option>
+            </select>
+          </div>
+
+          <button id="toggleBgmBtn" class="pill-btn active">BGM: On</button>
+          <button id="toggleSfxBtn" class="pill-btn active">SFX: On</button>
+        </div>
+      </div>
+
+      <section class="game-stage-card">
+        <div class="game-hud">
+          <div class="hud-left">
+            <span class="mono-pill" id="gameScorePill">Score: 0</span>
+            <span class="mono-pill" id="gameBestPill">Best: 0</span>
+            <span class="mono-pill coin-pill" id="gameCoinPill">Coins: 0</span>
+            <span class="mono-pill powerup-pill hidden" id="gamePowerupPill">Power-Up Active</span>
+          </div>
+          <span class="mono-pill" id="gameExtraPill">Lives: 3 • Combo: 1x</span>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="gameCanvas" width="760" height="440"></canvas>
+
+          <div id="gameOverlay" class="game-overlay">
+            <h2 id="gameOverlayTitle">Owl Star-Catcher</h2>
+            <p id="gameOverlayDesc">Catch stars, boba &amp; crowns while dodging storm clouds! Grab Magnet, 2x Fever &amp; Heart Berries.</p>
+            <div id="gameOverlayResult" class="overlay-result hidden"></div>
+            <div class="overlay-btn-row">
+              <button id="startGameBtn" class="accent-btn start-game-btn">Play Game</button>
+              <button id="overlayShopBtn" class="ghost-btn start-game-btn">Customize Owl</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-footer-bar">
+          <span id="gameControlsHint" class="win-sub">Controls: Move Mouse / Touch, or A / D / Left &amp; Right Arrows</span>
+          <button id="restartGameBtn" class="ghost-btn">Restart</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ACTION CONFIRMATION TOAST -->
+  <div id="planToast" class="toast-banner hidden" role="status">
+    <div class="toast-text">
+      <strong id="toastTitle">Added to Weekly Calendar</strong>
+      <small id="toastSubtitle">Monday • 9:00 AM EST</small>
+    </div>
+    <div class="toast-actions">
+      <button id="toastOkBtn" class="accent-btn">OK</button>
+      <button id="toastUndoBtn" class="danger-btn">Undo / Delete</button>
+    </div>
+  </div>
+
+  <!-- OWL CUSTOMIZATION SHOP MODAL -->
+  <div id="shopModal" class="modal-backdrop hidden">
+    <div class="modal-card shop-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>Owl Customization Shop</h2>
+          <small class="win-sub">Earn coins by playing any Owl Arcade game!</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <span class="mono-pill coin-pill" id="shopModalCoins">Coins: 0</span>
+          <button id="closeShopBtn" class="icon-close">X</button>
+        </div>
+      </div>
+
+      <h3 class="shop-section-title">Hats &amp; Headwear (Visible in Header &amp; Games)</h3>
+      <div id="shopHatsGrid" class="shop-grid"></div>
+
+      <h3 class="shop-section-title">Arcade Particle Trails</h3>
+      <div id="shopTrailsGrid" class="shop-grid"></div>
+
+      <div class="modal-foot">
+        <span class="win-sub">Tip: Chaos Speed gives 2x score &amp; extra coins!</span>
+        <button id="doneShopBtn" class="accent-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APHG GEO INSIGHTS CAPSTONE MODAL -->
+  <div id="geoModal" class="modal-backdrop hidden">
+    <div class="modal-card geo-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>AP Human Geography — Geo Insights</h2>
+          <small class="win-sub">Spatial Analysis of Global Live-Streaming Networks</small>
+        </div>
+        <button id="closeGeoBtn" class="icon-close">X</button>
+      </div>
+
+      <div id="geoLiveBanner" class="geo-live-banner"></div>
+
+      <div class="geo-grid">
+        <div class="geo-card">
+          <strong>1. Time-Space Compression</strong>
+          <p>Digital live-streaming shrinks relative distance across the globe. A creator in Tokyo (<code>JST</code>) or Toronto (<code>EST</code>) interacts instantaneously with viewers in London (<code>UTC</code>) or Jakarta (<code>ICT</code>), uniting separated continents into a shared virtual place.</p>
+        </div>
+
+        <div class="geo-card">
+          <strong>2. Global Time Zones &amp; Overlap Bridges</strong>
+          <p>Because Earth rotates 15° of longitude per hour, peak evening viewership in North America aligns with early morning in Europe and afternoon in Japan. NijiTimeSync maps 24-hour UTC offsets to locate exact overlap windows where multiple regions are awake.</p>
+        </div>
+
+        <div class="geo-card">
+          <strong>3. Contagious &amp; Hierarchical Diffusion</strong>
+          <p>Cross-timezone collaborations and multilingual broadcasts act as cultural nodes, accelerating the diffusion of gaming trends, music, and internet vernacular across North America, Europe, and the Asia-Pacific rim.</p>
+        </div>
+
+        <div class="geo-card">
+          <strong>4. Social Sustainability &amp; Burnout Prevention</strong>
+          <p>In a 24/7 global digital economy, creators often sacrifice rest to capture international audiences. Enforcing a locked 8-hour sleep guardrail demonstrates how global connectivity and healthy human schedules can coexist sustainably.</p>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="win-sub">APHG Capstone Research Tool • NijiTimeSync</span>
+        <button id="doneGeoBtn" class="accent-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button id="closeSettingsBtn" class="icon-close">X</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Theme</strong>
+          <small>Dark or Light mode</small>
+        </div>
+        <div class="segmented">
+          <button id="themeDarkBtn" class="seg-btn active">Dark</button>
+          <button id="themeLightBtn" class="seg-btn">Light</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Clock Format</strong>
+          <small>12-hour or 24-hour</small>
+        </div>
+        <div class="segmented">
+          <button id="clock12Btn" class="seg-btn active">12-Hr</button>
+          <button id="clock24Btn" class="seg-btn">24-Hr</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Sleep Length</strong>
+          <small>Protected rest hours</small>
+        </div>
+        <select id="sleepDurationSelect" class="mini-select">
+          <option value="7">7 Hours</option>
+          <option value="8" selected>8 Hours</option>
+          <option value="9">9 Hours</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Ambient Glow</strong>
+          <small>Liver hex glow effect</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="glowToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row column-row">
+        <div>
+          <strong>Owl Mascot Image</strong>
+          <small>Upload custom PNG/JPG or reset</small>
+        </div>
+        <div class="owl-upload-actions">
+          <label class="ghost-btn upload-label">
+            Choose Image
+            <input type="file" id="owlFileInput" accept="image/*" hidden />
+          </label>
+          <button id="resetOwlBtn" class="ghost-btn">Reset</button>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="resetAllDataBtn" class="danger-btn">Reset Data</button>
+        <button id="doneSettingsBtn" class="accent-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Unofficial Student Research Project • AP Human Geography Capstone • Not affiliated with ANYCOLOR Inc. or NIJISANJI.
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
